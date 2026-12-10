@@ -123,8 +123,17 @@ export function Desktop() {
     return visible.reduce((top, win) => (win.z > top.z ? win : top)).id;
   }, [windows]);
 
-  /** 有窗口的应用 id 集合，Dock 据此画运行指示点。 */
+  /** 有窗口的应用 id 集合，Dock 据此画运行指示杠。 */
   const running = useMemo(() => new Set(windows.map((win) => win.appId)), [windows]);
+
+  /**
+   * 活动窗口所属的 appId。GNOME 的 Dash 会把活动项高亮得比"仅运行"更亮，
+   * 所以除了 running 还需要这一份。
+   */
+  const activeAppId = useMemo(() => {
+    const win = windows.find((w) => w.id === activeId);
+    return win?.appId ?? null;
+  }, [windows, activeId]);
 
   const launch = useCallback(
     (appId: string) => {
@@ -167,12 +176,18 @@ export function Desktop() {
       {/* 壁纸层。纯 CSS 渐变，不加载图片——镜像体积有限，且渐变缩放不糊。 */}
       <div className="desktop__wallpaper" aria-hidden="true" />
 
+      {/* 顶栏：GNOME 的形态是「细黑条 + 时间居中 + 状态区靠右」。
+          32px 高，纯黑实心（不用玻璃质感——GNOME 要的是"消失掉"）。 */}
       <div className="desktop__topbar">
         <span className="desktop__brand">ReiNAS</span>
         <span className="desktop__clock">{clock}</span>
+        <span className="desktop__status" aria-hidden="true">
+          {/* 状态区占位。真机的 GNOME 这里是输入法/音量/电池/网络，
+              现在没有真实数据，留空位保持三段式布局对。 */}
+        </span>
       </div>
 
-      <Dock apps={APPS} running={running} onLaunch={launch} />
+      <Dock apps={APPS} running={running} active={activeAppId} onLaunch={launch} />
 
       <div className="desktop__stage" ref={stageRef}>
         <WindowLayer windows={windows} stage={stage} activeId={activeId} dispatch={dispatch} />
