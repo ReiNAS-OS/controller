@@ -8,7 +8,7 @@
  * 存在、密码策略都以接口返回为准。这里不做重复实现。
  */
 
-import { MIN_PASSWORD_LENGTH } from "@reinas/shared";
+import { ErrorCode, MIN_PASSWORD_LENGTH } from "@reinas/shared";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { api, errorCodeOf, errorMessageOf, unwrap } from "~/packages/web/src/api.ts";
@@ -105,13 +105,7 @@ export function AccountForm(props: AccountFormProps) {
         />
       </label>
 
-      {mismatch && <p className="setup__field-error">两次输入的密码不一致</p>}
-      {submit.kind === "error" && <p className="setup__field-error">{submit.message}</p>}
-      {submit.kind === "created" && (
-        <p className="setup__field-ok">
-          账号 <strong>{submit.username}</strong> 创建成功，已在 wheel 组（可 sudo）。
-        </p>
-      )}
+      <FormNote mismatch={mismatch} submit={submit} />
 
       <div className="setup__actions">
         <button type="submit" className="setup__btn" disabled={!canSubmit}>
@@ -145,7 +139,7 @@ async function createAccount(
       setSubmit({ kind: "error", message: result.message });
     }
   } catch (err) {
-    if (errorCodeOf(err) === "CFG_ALREADY_INITIALIZED") {
+    if (errorCodeOf(err) === ErrorCode.CFG_ALREADY_INITIALIZED) {
       onAlreadyInitialized();
       return;
     }
@@ -154,6 +148,33 @@ async function createAccount(
       message: errorMessageOf(err),
     });
   }
+}
+
+/**
+ * 提示区。
+ *
+ * ⚠️ 高度是固定的，提示不参与文档流。原因：错误提示只在特定时刻出现，
+ * 如果让它把下面的内容推下去，窗口会在用户交互中途"长高"——位置和尺寸
+ * 一起跳，手感很糟。固定槽位让它原地淡入。
+ *
+ * 优先级：密码不一致 > 接口错误 > 创建成功。mismatch 是本地即时判断，
+ * 它成立时接口那条已经过时了。
+ */
+function FormNote(props: { mismatch: boolean; submit: SubmitState }) {
+  const { mismatch, submit } = props;
+  return (
+    <div className="setup__note-slot" aria-live="polite">
+      {mismatch && <p className="setup__field-error">两次输入的密码不一致</p>}
+      {!mismatch && submit.kind === "error" && (
+        <p className="setup__field-error">{submit.message}</p>
+      )}
+      {!mismatch && submit.kind === "created" && (
+        <p className="setup__field-ok">
+          账号 <strong>{submit.username}</strong> 创建成功。
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** 表单能不能提交。抽出来降低组件本身的复杂度。 */

@@ -129,242 +129,215 @@
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* ── 初始化页 ── */
+/* ── 初始化页：壁纸上的一个固定窗口 ──
+ *
+ * 形态决定（三条，都有理由）：
+ *
+ * 1. **用桌面壁纸**。和 .desktop__wallpaper 是同一份样式，所以账号建好、
+ *    切进桌面时背景完全不变——只是多了 Dock 和图标。观感连续。
+ *
+ * 2. **用 .win 的视觉**（圆角/阴影/标题栏）。初始化窗口和进桌面后开的
+ *    窗口是同一套语言，用户不会觉得"这是另一个程序"。
+ *
+ * 3. **不可关闭、不可拖、不可缩放**。这一页没有取消的概念——初始化不做完
+ *    就没有可用系统。给一个点了会坏的按钮，比不给按钮更糟。
+ */
 
-/* 不是居中的小卡片，而是铺满的布局：初始化是"整个系统还没起来"的状态，
-   不该看起来像一个浮在桌面上的弹窗。 */
+/* 覆盖 .screen 的居中 flex：这里要的是"铺满的舞台 + 居中一个窗口"。
+   position: relative 是为了让壁纸层和窗口的定位有基准。 */
 .screen--setup {
-  align-items: stretch;
-  justify-content: flex-start;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  /* 兜底底色。壁纸层没铺满时不会露出白底。 */
   background: var(--stage-bg);
+  /* 系统界面里的文字不可选中。这里不是文档，拖选高亮会暴露"这是网页"。
+     输入框例外，见下面的 .setup__input { user-select: text }。 */
+  user-select: none;
 }
 
-.setup__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 22px;
-  border-bottom: 1px solid var(--glass-line);
-  flex-shrink: 0;
+/* 壁纸层复用 .desktop__wallpaper，这里只需要确保它铺满且不接收事件 */
+.screen--setup .desktop__wallpaper {
+  z-index: 0;
+  pointer-events: none;
 }
 
-.setup__mark {
-  font-size: 14px;
-  font-weight: 600;
+/* ── 窗口 ── */
+
+/* 460×520：内容是单列表单，比桌面应用窗口窄。
+   高度按"标题 + 说明 + 三个输入 + 一行错误"算出来，正常情况不滚动。 */
+/* 位置和宽度由 JS 内联样式给（拖动要用）。
+   ⚠️ 高度刻意不设：让内容自然撑开。表单出错时多出一行提示，窗口就该
+   相应地长高一点，而不是让提示溢出去或者被裁掉。 */
+.setup-win {
+  position: absolute;
+  z-index: 10;
+  /* 高度 auto：内容决定。min-height 兜底，避免表单极短时窗口太扁。 */
+  min-height: 240px;
+  /* 宽度和 JS 里算的一致：首选 500，窄屏留 32px 边距。
+     ⚠️ 改这里必须同步改 setup-page.tsx 的 PREFERRED_WIDTH —— 两边不一致时
+     CSS 压窄了而 left 没跟着变，窗口会溢出右边。 */
+  width: 500px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  cursor: default;
 }
 
-.setup__stage {
-  padding: 2px 8px;
-  font-size: 11px;
-  color: var(--text-dim);
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
-}
-
-.setup__layout {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  flex: 1;
-  min-height: 0;
-}
-
-/* 左侧步骤条 */
-.setup__steps {
-  padding: 20px 12px;
-  background: rgba(255, 255, 255, 0.02);
-  border-right: 1px solid var(--glass-line);
-  overflow-y: auto;
-}
-
-.setup__steps ol {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.setup__step {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 9px;
-  font-size: 12.5px;
-  color: var(--text-dim);
-  border-radius: 7px;
-}
-
-.setup__step--current {
-  color: var(--text);
-  background: rgba(76, 141, 255, 0.14);
-}
-
-.setup__step--done {
-  color: var(--text);
-}
-
-.setup__step-no {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  font-size: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.setup__step--done .setup__step-no {
-  color: #fff;
-  background: var(--accent);
-  border-color: transparent;
-}
-
-.setup__step--current .setup__step-no {
-  border-color: var(--accent);
-}
-
-/* 右侧内容区 */
-.setup__panel {
-  display: flex;
-  flex-direction: column;
-  padding: 32px 40px;
-  overflow-y: auto;
-}
-
-.setup__title {
-  margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.setup__lead {
-  margin: 0 0 26px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--text-dim);
-}
-
-.setup__placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+/* 标题栏：不显示拖动光标，也不给按钮留位置 */
+.setup-win .win__bar {
+  cursor: grab;
+  /* 标题居中，因为没有右侧按钮需要平衡 */
   justify-content: center;
-  gap: 7px;
-  height: 200px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
+  padding: 0 14px;
+  /* 拖动时别选中标题文字 */
+  user-select: none;
 }
 
-.setup__placeholder-title {
-  font-size: 13px;
-  color: var(--text-dim);
+.setup-win .win__bar:active {
+  cursor: grabbing;
 }
 
-.setup__placeholder-note {
-  font-size: 11.5px;
-  color: rgba(139, 147, 165, 0.7);
+.setup-win .win__title {
+  opacity: 0.6;
 }
 
-.setup__actions {
+/* ── 内容 ── */
+
+.setup-win__body {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 26px;
+  flex-direction: column;
+  padding: 28px 34px 30px;
 }
 
-.setup__btn {
-  padding: 8px 22px;
-  font-size: 12.5px;
-  color: #fff;
-  background: var(--accent);
-  border: 1px solid transparent;
-  border-radius: 7px;
+.setup-win__title {
+  margin: 0 0 18px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--win-text);
 }
 
-.setup__btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+/* 提示槽：固定高度，提示在里面出现/消失，不推动布局。
+   height 给 18px 够放一行 11.5px 的文字。 */
+.setup__note-slot {
+  position: relative;
+  height: 18px;
+  margin-top: -2px;
 }
 
-.setup__warn {
-  margin: 22px 0 0;
-  font-size: 11.5px;
-  line-height: 1.7;
-  color: rgba(139, 147, 165, 0.8);
+.setup__note-slot > * {
+  position: absolute;
+  inset: 0;
+  margin: 0;
 }
 
-.setup__warn code {
-  padding: 1px 5px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 4px;
-}
-
-/* ── 初始化表单 ── */
+/* ── 表单（浅色窗口内）──
+ *
+ * ⚠️ 这一整套从深色底改成了浅色底。窗口是 .win（#f7f8fa），
+ * 之前那版是给深色全屏页写的：白字 + 半透明白底，放进浅色窗口里
+ * 会完全看不见。改的时候颜色全部重定义，不是调透明度。
+ */
 
 .setup__form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 380px;
+  gap: 14px;
 }
 
 .setup__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .setup__field-label {
   font-size: 12px;
-  color: var(--text-dim);
+  font-weight: 500;
+  color: #5d5d63;
 }
 
-/* 输入框在深色底上：不用纯白，用低对比的深灰 + 亮边框，
-   和整个初始化页的冷色系一致。 */
+/* 输入框：白底 + 细描边。浅色窗口里靠描边界定边界，
+   不用灰底——灰底在白窗口里看起来像禁用态。 */
+/* ⚠️ 输入框必须恢复可选中。父级 .screen--setup 是 user-select: none，
+   输入框里的文字继承下去就选不了、也拖不了光标，等于没法编辑。 */
 .setup__input {
-  padding: 9px 11px;
+  user-select: text;
+  padding: 8px 10px;
   font-family: inherit;
   font-size: 13px;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 7px;
+  color: var(--win-text);
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 6px;
   outline: none;
   transition:
     border-color 0.12s ease,
-    background 0.12s ease;
+    box-shadow 0.12s ease;
 }
 
 .setup__input::placeholder {
-  color: rgba(139, 147, 165, 0.65);
+  color: #9aa0a6;
 }
 
+/* 焦点：Win11 的做法是 emphasis 色 + 一圈淡光晕 */
 .setup__input:focus {
-  background: rgba(255, 255, 255, 0.08);
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(76, 141, 255, 0.22);
 }
 
-/* 错误提示。红色在深色底上要偏亮，纯 #f00 会显得刺眼。 */
+/* 错误提示。浅色底上要用深红，亮红会糊 */
 .setup__field-error {
-  margin: -4px 0 0;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: #ff9d9d;
+  margin: -2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c42b1c;
 }
 
-/* 成功提示。绿色在深色底上同样要提亮。 */
+/* 成功提示。同理，深绿 */
 .setup__field-ok {
-  margin: -4px 0 0;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: #86e0a8;
+  margin: -2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #0f7b0f;
 }
 
 .setup__field-ok strong {
   font-weight: 600;
 }
+
+/* ── 操作区 ── */
+
+/* 主按钮撑满整列。窗口里的单列表单，通栏按钮比右对齐小按钮更好点，
+   而且这一页只有一个操作，不存在"选哪个"的问题。 */
+.setup__actions {
+  display: flex;
+  margin-top: 8px;
+}
+
+.setup__btn {
+  width: 100%;
+  padding: 9px 20px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.setup__btn:hover:not(:disabled) {
+  background: #3d7ce8;
+}
+
+.setup__btn:disabled {
+  color: #a1a1a6;
+  background: #e3e3e6;
+  cursor: not-allowed;
+}
+

@@ -85,10 +85,13 @@ elysia 版本一致。
 ## 前端界面
 
 `packages/web/src/desktop/`，**纯手搓，无 UI 库**。原生 pointer events +
-`setPointerCapture`，CSS 手写变量。每个文件头有详细说明。
+`setPointerCapture`，CSS 手写变量。
 
-两条硬约定：层级固定在 `style.css` 的 `--z-*`，TS 侧 `Z_BASE` 必须一致；
-窗口坐标用像素不用 rem。
+**改界面前先读 [DESIGN.md](DESIGN.md)** —— 形态（Win11 窗口 + GNOME 导航）、
+具体取值、文案规则都在那儿，别再重新讨论一遍。
+
+两条硬约定：层级固定在 `base.css` 的 `--z-*`，TS 侧 `Z_BASE` 必须一致；
+窗口坐标用像素不用 rem。页面里只放必要的字，说明性长句进注释。
 
 ## 查 Elysia 文档
 
@@ -102,9 +105,12 @@ elysia 版本一致。
 - 提交被 lefthook 拒了照报错改，不要 `--no-verify`。
 - 文件超 20 KB 会被拦，按功能拆开；不该拆的加进 `scripts/check-size.ts`。
 - 写新函数、新规则前先搜项目里有没有现成的。
-- 改架构前先读 `docs/` 的决策记录。
+- 改架构前先读 `docs/` 的决策记录；改视觉前先读 `DESIGN.md`。
+- 用户纠正过审美上的事（颜色、大小、间距），写进 `DESIGN.md`，同一个意见不用说第二遍。
 
 ## 相关文档
+
+`DESIGN.md` 视觉决策（形态、取值、文案规则）。
 
 `docs/`：`roadmap.md` 路线、`pitfalls.md` 九个坑、`testing.md` 两层验证、
 `api.md` 端点清单与 Eden 硬要求、`lint-rules.md` 完整规则、`decisions.md`
