@@ -26,6 +26,22 @@
 
 :root {
   --stage-bg: #0b0d12;
+
+  /*
+   * 壁纸。**全项目唯一一份**，桌面和全屏状态页共用。
+   *
+   * 以前这里有两份几乎一样的渐变（.desktop__wallpaper 和 .screen 各写一遍），
+   * 数值悄悄漂了：半径 1200/1100、位置 18%/22%、少一层青色。刷新时能看出
+   * 背景「变了一下」，而注释还写着「同一套」。抄一遍就是漂移的开始。
+   *
+   * ⚠️ index.html 里有一份字面量 #0b0d12 做首帧兜底，改这个色要同步改那边。
+   */
+  --wallpaper:
+    radial-gradient(1200px 800px at 18% 12%, rgba(76, 141, 255, 0.18), transparent 60%),
+    radial-gradient(900px 700px at 82% 78%, rgba(140, 92, 255, 0.16), transparent 62%),
+    radial-gradient(700px 500px at 55% 45%, rgba(48, 209, 190, 0.08), transparent 70%),
+    linear-gradient(160deg, #0e1220 0%, #0b0d12 45%, #0a0c11 100%);
+
   --glass: rgba(28, 32, 42, 0.72);
   --glass-line: rgba(255, 255, 255, 0.09);
   --text: #e8ebf2;

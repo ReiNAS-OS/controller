@@ -17,15 +17,12 @@
   user-select: none;
 }
 
-/* 壁纸：多层径向渐变，模拟深空。不用图片，缩放不会糊、体积为零。 */
+/* 壁纸：多层径向渐变，模拟深空。不用图片，缩放不会糊、体积为零。
+   取值在 base.css 的 --wallpaper —— 全屏状态页用的是同一份，别在这儿重写。 */
 .desktop__wallpaper {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(1200px 800px at 18% 12%, rgba(76, 141, 255, 0.18), transparent 60%),
-    radial-gradient(900px 700px at 82% 78%, rgba(140, 92, 255, 0.16), transparent 62%),
-    radial-gradient(700px 500px at 55% 45%, rgba(48, 209, 190, 0.08), transparent 70%),
-    linear-gradient(160deg, #0e1220 0%, #0b0d12 45%, #0a0c11 100%);
+  background: var(--wallpaper);
 }
 
 /* ── 顶栏（GNOME 形态）──

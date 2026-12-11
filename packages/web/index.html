@@ -4,6 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ReiNAS Controller</title>
+    <!--
+      首帧兜底。**必须是内联的，不能进 CSS 文件。**
+
+      样式表是 main.tsx 里 import 的，要等 JS 模块加载完才生效。在那之前
+      浏览器会用默认底色作画——浅色模式下是纯白，深色模式下是 #121212。
+      刷新时实测能看到一帧白、一帧深灰，然后才变壁纸色，观感是「闪一下」。
+
+      这一段在 HTML 解析到这里就生效，比任何外部资源都早。它只干一件事：
+      把底色先铺成壁纸的深色。渐变仍然由 --wallpaper 接管，所以这里只能是
+      一个近似色，不需要和渐变精确一致——差一点看不出来，白屏一眼就看出。
+
+      ⚠️ #0b0d12 要和 base.css 的 --stage-bg 保持一致。
+    -->
+    <style>
+      html,
+      body {
+        background: #0b0d12;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
